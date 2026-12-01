@@ -13,9 +13,12 @@ npx skills add vercel-labs/skills --skill find-skills -g
 ## 编码
 
 ```sh
-# Anthropic 官方 skills（必装）
+# Anthropic 官方 skills（必装，官方推荐 plugin 方式，自动更新）
 # https://github.com/anthropics/skills
-npx skills add anthropics/skills -g
+claude plugin marketplace add anthropics/skills
+# document-skills: docx/pdf/pptx/xlsx 文档处理；example-skills: 其余示例 skills
+claude plugin install document-skills@anthropic-agent-skills
+claude plugin install example-skills@anthropic-agent-skills
 ```
 
 ```sh

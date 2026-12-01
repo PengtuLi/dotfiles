@@ -44,6 +44,8 @@ if command -v dircolors &>/dev/null; then
 elif command -v gdircolors &>/dev/null; then
     eval "$(gdircolors)"
 fi
+# 777 目录默认绿底（ow=34;42 tw=30;42）看不清，改为和普通目录一样的亮蓝
+export LS_COLORS="$LS_COLORS:ow=01;34:tw=01;34"
 # 补全行为优化（必须在 bash_completion 之后设置）
 bind "set completion-ignore-case on"        # 忽略大小写
 bind "set completion-map-case on"           # 连字符和下划线等价
