@@ -276,6 +276,7 @@ alias y=y
 
 # ssh
 alias s="TERM=xterm-256color ssh"
+alias sc="e ~/.ssh/config +'autocmd VimEnter * ++once lua vim.schedule(function() require(\"fzf-lua\").blines() end)'"  # auto-open <leader>/ fuzzy buffer search
 alias px-fwd="ssh -L 9190:localhost:9090"
 alias s-kg="ssh-keygen -t rsa -b 4096"
 alias s-kc="ssh-copy-id"
