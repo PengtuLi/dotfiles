@@ -5,108 +5,146 @@ description: 通过 SSH 远程配置 Linux 服务器用户和 Docker 容器。�
 
 # 服务器 & 容器配置
 
-## 快速开始
-
-1. 询问用户：目标服务器（从已有 SSH config 中选）、要创建的用户名
-2. 执行 5 步工作流，每步执行前确认
+通过有 sudo 权限的账户 SSH 到目标服务器，完成：创建用户 → 部署公钥 → 创建 GPU 容器 → 容器内 SSH 配置。
 
 ## 前置条件
 
 - 本地公钥 `~/.ssh/id_rsa.pub`
-- 目标服务器上有 sudo 权限的账户（已在 SSH config 中配置）
-- SSH 配置文件 `~/.ssh/config`
+- 目标服务器上有 sudo 权限的账户（已在 `~/.ssh/config` 中配置）
 
-## 工作流
+## 约定
 
-### 第 0 步：环境检查
+- 先询问用户：目标服务器（从已有 SSH config 中选）、要创建的用户名
+- **useradd、docker run、ssh-copy-id、修改 ~/.ssh/config 执行前必须展示完整命令并让用户确认**
+- 默认密码均为 `1234`，提醒用户生产环境需修改
+- 新增 Host 条目插入到 `~/.ssh/config` 中同服务器（同 HostName）现有条目附近，不要追加到文件末尾：
 
-先检查 sudo 是否免密，这决定后续步骤的执行方式：
+```
+Host <host>
+  HostName <ip>
+  User <username>
+  Port <port>
+  [ProxyJump <jump_host>]
+```
+
+## 第 0 步：检查 sudo 是否免密
 
 ```bash
 ssh <sudo_host> "sudo -n true 2>/dev/null && echo 'SUDO_NOPASSWD' || echo 'SUDO_NEEDS_PASSWORD'"
 ```
 
-- **SUDO_NOPASSWD**：后续步骤可直接通过 SSH 远程执行 sudo 命令
-- **SUDO_NEEDS_PASSWORD**：sudo 命令无法通过非交互式 SSH 执行，需要让用户在终端手动执行
+- **免密**：后续 sudo 命令直接通过 SSH 远程执行
+- **需密码**：非交互式 SSH 无法执行 sudo，让用户在终端手动执行
 
-### 第 1 步：创建用户
+## 第 1 步：创建用户
 
-通过有 sudo 权限的账户 SSH 到目标服务器。先检查用户是否已存在：
+先检查用户是否已存在（已存在则询问跳过还是删除重建）：
 
 ```bash
 ssh <sudo_host> "id <username> 2>/dev/null && echo 'USER_EXISTS' || echo 'USER_OK'"
 ```
 
-如果已存在，询问用户是跳过还是删除重建。确认后创建用户，密码设为 `1234`。询问用户："用默认值 (docker,users + /bin/bash) 还是手动指定？"（注意：需要 Docker 访问的用户必须加入 `docker` 组）
+询问用户："用默认值 (docker,users + /bin/bash) 还是手动指定？"（需要 Docker 访问的用户必须加入 `docker` 组）
 
-如果 sudo 免密：
 ```bash
 ssh <sudo_host> "sudo useradd -m -G <groups> -s <shell> <username> && echo '<username>:1234' | sudo chpasswd"
 ```
 
-### 第 2 步：部署公钥 + 本地配置
+## 第 2 步：部署公钥 + 本地配置
 
-用户已创建且密码为 `1234`，**优先用 `ssh-copy-id`**：
+**优先用 `ssh-copy-id`**（交互式，提示密码时输入 `1234`）：
 
 ```bash
-ssh-copy-id <host>
+ssh-copy-id <username>@<ip>
 ```
 
-如果 `ssh-copy-id` 提示输入密码，输入 `1234`。注意：`ssh-copy-id` 需要交互式输入密码
-
-仅在 `ssh-copy-id` 不可用时，才通过 sudo 用户操作：
+仅在 `ssh-copy-id` 不可用时，通过 sudo 用户手动部署：
 
 ```bash
 ssh <sudo_host> "sudo mkdir -p /home/<username>/.ssh && sudo tee /home/<username>/.ssh/authorized_keys" < ~/.ssh/id_rsa.pub
 ssh <sudo_host> "sudo chown -R <username>:<username> /home/<username>/.ssh && sudo chmod 700 /home/<username>/.ssh && sudo chmod 600 /home/<username>/.ssh/authorized_keys"
 ```
 
-追加到 `~/.ssh/config`（找到同服务器/同 HostName 的现有条目，插入在其附近，不要追加到文件末尾）：
-```
-Host <host>
-  HostName <ip>
-  User <username>
-  Port 22
-  [ProxyJump <jump_host>]
-```
+按「约定」添加本地 Host 条目，验证：`ssh <host> "whoami"` 应返回 `<username>`。
 
-验证：`ssh <host> "whoami"` 应返回 `<username>`。
+## 第 3 步：选择 Docker 镜像
 
-### 第 3 步：选择 Docker 镜像
-
-SSH 到目标服务器，先检查 GPU 状态，再列出已有镜像：
+展示 GPU 状态和已有镜像，让用户选择：
 
 ```bash
 ssh <host> "nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv,noheader"
 ssh <host> "docker images"
 ```
 
-展示 GPU 状态和镜像列表让用户选择。
+## 第 4 步：创建容器
 
-### 第 4 步：创建容器
-
-先检查容器名和端口是否已被占用：
+先检查容器名是否占用，并扫描第一个可用端口（建议 10000+）：
 
 ```bash
 ssh <host> "docker ps -a --filter name=<container_name>"
-ssh <host> "ss -tlnp | grep ':<port>'"
-```
-
-选择可用端口（建议范围 10000+，自动扫描第一个可用端口）：
-
-```bash
 ssh <host> "for port in $(seq 10000 10999); do ss -tlnp | grep -q ':${port} ' || { echo \$port; break; }; done"
 ```
 
-使用 [references/docker-templates.md](references/docker-templates.md) 中的模板，根据服务器适配挂载路径。展示最终 `docker run` 命令让用户确认后执行。
+基础模板（挂载路径按服务器适配，见下方预设）：
 
-### 第 5 步：容器内 SSH 配置
+```bash
+docker run -itd \
+  --gpus all \
+  --ipc host \
+  --restart unless-stopped \
+  --name <container_name> \
+  -p <ssh_port>:22 \
+  -v <share_path>/<username>/workspace:/root/workspace \
+  <image>
+```
 
-进入容器，安装配置 SSH，设 root 密码 `1234`，部署公钥，测试连接，添加本地 Host 条目。
+- 容器名建议 `<username>_<suffix>`，suffix 按用途命名（如 `train`、`dev`、`exp1`）
+- 挂载路径预设：X299AII → `/share`；WZ6/WZ7 → `/data/share`；其他服务器询问用户
+- 额外选项（按需与用户确认）：
+  - `--privileged`：特权模式，调试 GPU 驱动、挂载 FUSE、直接访问硬件时需要
+  - `--network host`：共享宿主机网络，直接用宿主机端口
+  - `--shm-size=8g`：PyTorch DataLoader 常需调大（与 `--ipc host` 互斥，用了 `--ipc host` 时会被忽略）
+  - `-e NVIDIA_VISIBLE_DEVICES=0,1`：指定可见 GPU（不指定则 `--gpus all`）
 
-详见 [references/container-post-setup.md](references/container-post-setup.md)。
+展示最终 `docker run` 命令，用户确认后执行。
 
-## 注意事项
+## 第 5 步：容器内 SSH 配置
 
-- **以下命令执行前必须展示完整命令并让用户确认**：useradd、docker run、ssh-copy-id、修改 ~/.ssh/config
-- 默认密码均为 `1234`，提醒用户生产环境需修改
+容器内命令通过 `ssh <host> "docker exec <container> bash -c '...'"` 执行。
+
+**1. 安装并启动 SSH**（root 密码 `1234`）：
+
+```bash
+apt update && apt install -y openssh-server
+mkdir -p /run/sshd
+echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
+service ssh start
+echo "root:1234" | chpasswd
+```
+
+配置自启（容器重启后 sshd 自动运行）：
+
+```bash
+cat >> /root/.bashrc <<'EOF'
+if ! pgrep sshd > /dev/null 2>&1; then
+  service ssh start 2>/dev/null
+fi
+EOF
+```
+
+**2. 部署公钥**，优先 `ssh-copy-id -p <ssh_port> root@<ip>`（密码 `1234`），或手动：
+
+```bash
+ssh <host> "docker exec -i <container> bash -c 'mkdir -p /root/.ssh && chmod 700 /root/.ssh && cat > /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys'" < ~/.ssh/id_rsa.pub
+```
+
+**3. Locale 配置**：
+
+```bash
+apt install -y locales
+locale-gen en_US.UTF-8 zh_SG.UTF-8
+echo "export LANG=en_US.UTF-8" >> /root/.bashrc
+echo "export LC_ALL=en_US.UTF-8" >> /root/.bashrc
+```
+
+**4. 添加本地 Host 条目**（按「约定」，User root、Port `<ssh_port>`），验证：`ssh <host> "whoami"` 应返回 `root`。

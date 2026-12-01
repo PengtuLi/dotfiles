@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SKILLS_DIR="$SCRIPT_DIR/skills"
+SKILLS_DIRS=("$SCRIPT_DIR/skills" "$SCRIPT_DIR/external-skills")
 CLAUDE_MD="$SCRIPT_DIR/CLAUDE.md"
 
 # Non-interactive options
@@ -30,24 +30,26 @@ install_skills() {
   local target_dir="$1"
   mkdir -p "$target_dir"
 
-  if [ -z "$(ls -A "$SKILLS_DIR" 2>/dev/null)" ]; then
-    echo "skills 目录为空，跳过" >&2
-    return
-  fi
-
-  for skill in "$SKILLS_DIR"/*/; do
-    name=$(basename "$skill")
-    target="$target_dir/$name"
-
-    if [ -L "$target" ]; then
-      rm "$target"
-    elif [ -e "$target" ]; then
-      echo "skip $name (非符号链接，已存在)" >&2
+  for skills_dir in "${SKILLS_DIRS[@]}"; do
+    if [ -z "$(ls -A "$skills_dir" 2>/dev/null)" ]; then
+      echo "$skills_dir 目录为空，跳过" >&2
       continue
     fi
 
-    ln -s "$skill" "$target"
-    echo "linked $name"
+    for skill in "$skills_dir"/*/; do
+      name=$(basename "$skill")
+      target="$target_dir/$name"
+
+      if [ -L "$target" ]; then
+        rm "$target"
+      elif [ -e "$target" ]; then
+        echo "skip $name (非符号链接，已存在)" >&2
+        continue
+      fi
+
+      ln -s "$skill" "$target"
+      echo "linked $name"
+    done
   done
   echo "skills 已安装到 $target_dir"
 }
