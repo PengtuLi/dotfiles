@@ -75,7 +75,9 @@ bash-completion@2:
   install: true
 
 claude-code:
-  config: ~/.claude/settings.json
+  config:
+    - ~/.claude/settings.json
+    - ~/.claude/statusline.sh
 
 dooit:
   config:
