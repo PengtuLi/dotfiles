@@ -73,7 +73,7 @@ just
 | --- | --- |
 | **macOS WM** | Aerospace |
 | **macOS keyboard** | Karabiner-Elements |
-| **macOS tweaks** | Mos, Caffeine, Ice, Stats, Rectangle |
+| **macOS tweaks** | Mos, Caffeine, Ice, Stats |
 | **Linux WM** | Niri |
 | **Linux launcher** | Fuzzel |
 | **Linux status** | waybar, swaync |
