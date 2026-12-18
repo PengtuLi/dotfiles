@@ -21,6 +21,7 @@ cask "tencent-meeting"
 cask "ghostty"                           # GPU 加速终端
 cask "spotify"
 cask "visual-studio-code"                # vscode
+cask "deepseek-harness"
 
 # WM
 # tap "koekeishiya/formulae"   # 第三方仓库：yabai/skhd
