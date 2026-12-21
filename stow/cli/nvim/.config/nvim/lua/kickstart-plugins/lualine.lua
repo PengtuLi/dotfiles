@@ -3,15 +3,6 @@ return {
   event = 'VeryLazy',
   dependencies = { 'nvim-tree/nvim-web-devicons' },
   opts = function()
-    -- breadcrumb
-    local function ts_breadcrumb()
-      return vim.fn['nvim_treesitter#statusline'] {
-        indicator_size = 160,
-        separator = ' ',
-        allow_duplicates = true,
-      } or ''
-    end
-
     -- green filename highlight
     local green_hl_filename = {
       'filename',

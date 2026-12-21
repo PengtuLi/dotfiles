@@ -104,7 +104,7 @@ on-mode-changed = []
     # basic
     cmd-q = "close"
     # help
-    cmd-shift-slash = 'exec-and-forget open -n -a Ghostty --args -e bash -c "/opt/homebrew/bin/aerospace config --get mode --json; echo; read -p \"Press Enter to exit...\""'
+    cmd-shift-slash = 'exec-and-forget open -n -a Ghostty --args -e bash -c "/opt/homebrew/bin/aerospace config --get mode --json; echo; read -p \\\""'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#focus
     cmd-h = 'focus left'

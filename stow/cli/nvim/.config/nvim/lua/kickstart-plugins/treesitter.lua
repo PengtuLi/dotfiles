@@ -6,7 +6,8 @@ return {
     build = ':TSUpdate',
     lazy = false,
     config = function()
-      local ts_group = vim.api.nvim_create_augroup('nvim_ts', { clear = true })
+      local ts = require 'nvim-treesitter'
+      local ts_indentexpr = "v:lua.require('nvim-treesitter').indentexpr()"
       local ensure_installed = {
         'bash',
         'c',
@@ -24,40 +25,58 @@ return {
         'query',
         'regex',
         'toml',
+        'tsx',
+        'typescript',
         'vim',
         'vimdoc',
         'yaml',
       }
-      require('nvim-treesitter').install(ensure_installed)
 
-      -- Autocommands
+      local function attach(buf, language)
+        if not vim.api.nvim_buf_is_valid(buf) then
+          return
+        end
+        if not vim.treesitter.language.add(language) then
+          return
+        end
 
-      -- TS parser
+        vim.treesitter.start(buf, language)
+
+        if vim.treesitter.query.get(language, 'indents') then
+          vim.bo[buf].indentexpr = ts_indentexpr
+        end
+
+        if vim.treesitter.query.get(language, 'folds') then
+          for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+            vim.wo[win].foldmethod = 'expr'
+            vim.wo[win].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+          end
+        end
+      end
+
+      local available_parsers = ts.get_available()
+      ts.install(ensure_installed)
+
+      -- Attach Treesitter to matching buffers, installing an available parser on demand.
       vim.api.nvim_create_autocmd('FileType', {
-        pattern = ensure_installed,
-        callback = function()
-          vim.treesitter.start()
-        end,
-        group = ts_group,
-      })
+        group = vim.api.nvim_create_augroup('nvim_ts', { clear = true }),
+        callback = function(args)
+          local buf, filetype = args.buf, args.match
+          local language = vim.treesitter.language.get_lang(filetype)
+          if not language then
+            return
+          end
 
-      -- TS fold cal
-      -- vim.api.nvim_create_autocmd('FileType', {
-      --   pattern = ensure_installed,
-      --   callback = function()
-      --     vim.wo.foldmethod = 'expr'
-      --     vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
-      --   end,
-      --   group = ts_group,
-      -- })
-
-      -- TS indent
-      vim.api.nvim_create_autocmd('FileType', {
-        pattern = {},
-        callback = function()
-          vim.bo.indentexpr = "v:lua.require('nvim-treesitter').indentexpr()"
+          if vim.tbl_contains(ts.get_installed 'parsers', language) then
+            attach(buf, language)
+          elseif vim.tbl_contains(available_parsers, language) then
+            ts.install(language):await(function()
+              attach(buf, language)
+            end)
+          else
+            attach(buf, language)
+          end
         end,
-        group = ts_group,
       })
 
       -- Toggle mappings
@@ -74,9 +93,9 @@ return {
       vim.keymap.set('n', '<leader>tti', function()
         local current_indentexpr = vim.bo.indentexpr
         local current_buffer = vim.api.nvim_get_current_buf()
-        if current_indentexpr ~= "v:lua.require('nvim-treesitter').indentexpr()" then
+        if current_indentexpr ~= ts_indentexpr then
           vim.b[current_buffer].rahlir_previous_indentexpr = current_indentexpr
-          vim.bo.indentexpr = "v:lua.require('nvim-treesitter').indentexpr()"
+          vim.bo.indentexpr = ts_indentexpr
           vim.print 'Turned on treesitter indent...'
         else
           local previous_indentexpr = vim.b[current_buffer].rahlir_previous_indentexpr
@@ -108,7 +127,7 @@ return {
       zindex = 20, -- The Z-index of the context window
       on_attach = nil, -- (fun(buf: integer): boolean) return false to disable attaching
     },
-    config = function()
+    config = function(_, opts)
       -- 设置高亮
       vim.api.nvim_set_hl(0, 'TreesitterContextBottom', {
         underline = true,
@@ -120,6 +139,8 @@ return {
       vim.keymap.set('n', '[C', function()
         require('treesitter-context').go_to_context(vim.v.count1)
       end, { silent = true, desc = 'Jumping to previous treesitter [C]ontext' })
+
+      require('treesitter-context').setup(opts)
     end,
   },
   {
@@ -129,26 +150,22 @@ return {
     branch = 'main',
     config = function()
       require('nvim-treesitter-textobjects').setup {
-        textobjects = {
-          select = {
-            enable = true,
-            -- Automatically jump forward to textobj, similar to targets.vim
-            lookahead = true,
-            keymaps = {},
-            -- You can choose the select mode (default is charwise 'v')
-            selection_modes = {
-              ['@parameter.outer'] = 'v', -- charwise
-              ['@function.outer'] = 'V', -- linewise
-              ['@class.outer'] = '<c-v>', -- blockwise
-            },
-            -- If you set this to `true` (default is `false`) then any textobject is
-            -- extended to include preceding or succeeding whitespace. Succeeding
-            -- whitespace has priority in order to act similarly to eg the built-in
-            include_surrounding_whitespace = false,
+        select = {
+          -- Automatically jump forward to textobj, similar to targets.vim
+          lookahead = true,
+          -- You can choose the select mode (default is charwise 'v')
+          selection_modes = {
+            ['@parameter.outer'] = 'v', -- charwise
+            ['@function.outer'] = 'V', -- linewise
+            ['@class.outer'] = '<c-v>', -- blockwise
           },
-          move = {
-            set_jumps = true, -- jmpplist with C-i/o
-          },
+          -- If you set this to `true` (default is `false`) then any textobject is
+          -- extended to include preceding or succeeding whitespace. Succeeding
+          -- whitespace has priority in order to act similarly to eg the built-in
+          include_surrounding_whitespace = false,
+        },
+        move = {
+          set_jumps = true, -- jmpplist with C-i/o
         },
       }
 

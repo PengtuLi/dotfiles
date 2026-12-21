@@ -37,8 +37,8 @@ vim.opt.listchars = { tab = '» ', trail = '·', nbsp = '␣' }
 --   eob = " ",
 -- }
 -- vim.opt.foldtext = ""
-vim.wo.foldlevel = 99
-vim.wo.foldmethod = 'expr'
+vim.opt.foldlevel = 99
+vim.opt.foldmethod = 'indent'
 vim.opt.scrolloff = 4
 vim.opt.smoothscroll = true
 vim.opt.sidescrolloff = 8

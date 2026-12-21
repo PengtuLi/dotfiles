@@ -1,6 +1,34 @@
 -- LSP Plugins
 return {
   {
+    'mason-org/mason.nvim',
+    cmd = 'Mason',
+    opts = {
+      ensure_installed = {
+        -----------Formatter
+        'prettierd', -- many
+        'prettier', -- many
+        'clang-format', -- c cpp
+        'codespell', -- spell check
+        'beautysh', -- bash sh zsh
+        'stylua', -- lua
+      },
+    },
+    config = function(_, opts)
+      local ensure_installed = opts.ensure_installed or {}
+      require('mason').setup(opts)
+      local mr = require 'mason-registry'
+      mr.refresh(function()
+        for _, tool in ipairs(ensure_installed) do
+          local p = mr.get_package(tool)
+          if not p:is_installed() then
+            p:install()
+          end
+        end
+      end)
+    end,
+  },
+  {
     -- `lazydev` configures Lua LSP for your Neovim config, runtime and plugins
     -- used for completion, annotations and signatures of Neovim apis
     'folke/lazydev.nvim',
@@ -17,8 +45,7 @@ return {
     'neovim/nvim-lspconfig',
     event = 'VeryLazy',
     dependencies = {
-      { 'mason-org/mason.nvim', opts = {} },
-      { 'WhoIsSethDaniel/mason-tool-installer.nvim' },
+      { 'mason-org/mason.nvim' },
       { 'mason-org/mason-lspconfig.nvim' },
       -- Useful status updates for LSP.
       { 'j-hui/fidget.nvim' },
@@ -235,57 +262,6 @@ return {
         },
       }
 
-      -- Ensure the servers and tools above are installed
-      --    :Mason
-      -- You can press `g?` for help in this menu.
-      local ensure_installed = vim.tbl_keys(servers or {})
-      vim.list_extend(ensure_installed, {
-        -----------Formatter
-        'prettierd', -- many
-        'prettier', -- many
-        'clang-format', -- c cpp
-        'codespell', -- spell check
-        'beautysh', -- bash sh zsh
-        'stylua', -- lua
-
-        -----------Linter
-        -- 'cfn-lint', -- yaml, json
-        -- 'vale', -- text, markdown
-        -- 'actionlint', -- ghaction-yaml
-
-        -----------DAP
-        -- 'debugpy', -- py
-      })
-
-      require('mason-tool-installer').setup {
-        auto_update = true,
-        ensure_installed = ensure_installed,
-        run_on_start = true,
-        debounce_hours = 14 * 24,
-      }
-
-      -- NOTE: mason-tool-installer is lazy-loaded via `event = 'VeryLazy'`, so its
-      -- plugin/ VimEnter autocmd never fires. Trigger the install/update manually.
-      require('mason-tool-installer').check_install()
-
-      vim.api.nvim_create_autocmd('User', {
-        pattern = 'MasonToolsStartingInstall',
-        callback = function()
-          vim.schedule(function()
-            print 'mason-tool-installer is starting'
-          end)
-        end,
-      })
-
-      vim.api.nvim_create_autocmd('User', {
-        pattern = 'MasonToolsUpdateCompleted',
-        callback = function(e)
-          vim.schedule(function()
-            print(vim.inspect(e.data)) -- print the table that lists the programs that were installed
-          end)
-        end,
-      })
-
       -- Configure global capabilities for file operations
       vim.lsp.config('*', {
         capabilities = {
@@ -302,19 +278,18 @@ return {
         },
       })
 
-      -- Either merge all additional server configs from the `servers.mason` and `servers.others` tables
-      -- to the default language server configs as provided by nvim-lspconfig or
-      -- define a custom server config that's unavailable on nvim-lspconfig.
+      -- Apply per-server overrides on top of nvim-lspconfig's defaults.
       for server, config in pairs(servers) do
         if not vim.tbl_isempty(config) then
           vim.lsp.config(server, config)
         end
       end
 
-      -- After configuring our language servers, we now enable them
+      -- Install the configured servers and enable only those servers.
+      local server_names = vim.tbl_keys(servers)
       require('mason-lspconfig').setup {
-        ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
-        automatic_enable = true,
+        ensure_installed = server_names,
+        automatic_enable = server_names,
       }
     end,
   },
