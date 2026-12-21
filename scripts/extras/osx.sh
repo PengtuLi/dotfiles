@@ -36,32 +36,6 @@ enable_touch_id_for_sudo() {
     info "Touch ID enabled for sudo"
 }
 
-remap_window_tiling_hotkeys() {
-    # 把 macOS 原生窗口平铺热键改成 cmd+[（左半屏）/ cmd+]（右半屏）
-    # symbolichotkeys: 240=左半屏 241=右半屏（macOS 26 Tahoe 实测，GUI 录入验证）
-    # 79-82 是旧版脚本猜错的幽灵 ID，写入前先删除，否则 GUI 报快捷键冲突
-    # 系统级快捷键，与菜单语言无关；aerospace 不拦截这两个键，直接透传给系统
-    # 由 WindowManager 读取，注销重新登录后才生效
-    info "Remapping window tiling hotkeys to cmd+[ / cmd+]..."
-    python3 - <<'EOF'
-import plistlib, subprocess
-raw = subprocess.run(['defaults', 'export', 'com.apple.symbolichotkeys', '-'], capture_output=True).stdout
-d = plistlib.loads(raw)
-hk = d['AppleSymbolicHotKeys']
-CMD = 1048576  # command down
-for ghost in ('79', '80', '81', '82'):
-    hk.pop(ghost, None)
-for key, char, code in (('240', 91, 33), ('241', 93, 30)):  # [ 和 ]
-    hk.setdefault(key, {'enabled': True, 'value': {'type': 'standard'}})
-    hk[key]['enabled'] = True
-    hk[key]['value'] = {'parameters': [char, code, CMD], 'type': 'standard'}
-subprocess.run(['defaults', 'import', 'com.apple.symbolichotkeys', '-'], input=plistlib.dumps(d), check=True)
-EOF
-    /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
-    info "Window tiling hotkeys remapped"
-    warning "需注销并重新登录后生效"
-}
-
 apply_osx_system_defaults() {
     info "Applying OSX system defaults..."
 
@@ -151,7 +125,6 @@ if [ "$(basename "$0")" = "$(basename "${BASH_SOURCE[0]}")" ]; then
     enable_dev_tools_security
     enable_touch_id_for_sudo
     apply_osx_system_defaults
-    remap_window_tiling_hotkeys
     setup_bluetooth_sleep_guard
     check_sleep_power_settings
 fi

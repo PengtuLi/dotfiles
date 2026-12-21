@@ -123,9 +123,12 @@ on-mode-changed = []
     # 备用：如果用绿灯/ctrl+cmd+F 退出全屏（没走上面的绑定），按此键手动恢复
     # cmd-shift-enter = 'layout floating'
 
-    # cmd+[ / cmd+] 左/右半屏：不在此绑定。
-    # 已把 macOS 原生窗口平铺热键（symbolichotkeys 240/241）直接改成 cmd+[ / cmd+]，
-    # 系统级生效、与菜单语言无关，见 scripts/extras/osx.sh
+    # cmd+[ / cmd+] 左/右半屏
+    # 不用 macOS 原生 tiling：Chrome 等应用的「移动与调整大小」菜单是禁用的，
+    # 改 symbolichotkeys 对它们无效。这里由 AeroSpace 拦截快捷键，脚本通过
+    # AX API 把当前浮动窗口调到当前显示器的左/右半边（支持多显示器）。
+    cmd-leftSquareBracket = 'exec-and-forget "$HOME/.config/aerospace/osx-half-screen.sh" left'
+    cmd-rightSquareBracket = 'exec-and-forget "$HOME/.config/aerospace/osx-half-screen.sh" right'
 
     # 宽度 ±60（aerospace resize 不支持浮动窗口，直接 AX 调尺寸）
     cmd-minus = '''exec-and-forget osascript -e 'tell application "System Events" to tell (first application process whose frontmost is true) to set size of window 1 to {(item 1 of (get size of window 1)) - 60, item 2 of (get size of window 1)}''''
