@@ -250,27 +250,27 @@ def sync_scripts(
     print(f"  Copied {len(archive_paths)} items")
 
 
-def sync_vibe(
+def sync_agents(
     host: str,
     ssh_cmd: str,
     proxy: bool = False,
     proxy_mode: str = "http",
     proxy_port: int = 7890,
 ) -> None:
-    """Sync vibe directory to remote host."""
+    """Sync agents directory to remote host."""
     from ssh_utils import exec_remote
 
     this_dir = Path(__file__).parent
-    vibe_dir = this_dir.parent.parent / "vibe"
-    if not vibe_dir.exists():
-        print(f"  vibe/ not found at {vibe_dir}")
+    agents_dir = this_dir.parent.parent / "agents"
+    if not agents_dir.exists():
+        print(f"  agents/ not found at {agents_dir}")
         return
 
     local_paths = []
-    for item in sorted(vibe_dir.iterdir()):
+    for item in sorted(agents_dir.iterdir()):
         if item.name == ".git":
             continue
-        local_paths.append((item, Path(f"vibe/{item.name}")))
+        local_paths.append((item, Path(f"agents/{item.name}")))
 
     count = sync_archive(
         host,
@@ -281,4 +281,4 @@ def sync_vibe(
         proxy_mode=proxy_mode,
         proxy_port=proxy_port,
     )
-    print(f"  vibe/ uploaded to ~/workspace/vibe/")
+    print(f"  agents/ uploaded to ~/workspace/agents/")

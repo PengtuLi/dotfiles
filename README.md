@@ -35,6 +35,19 @@ just
 | **Editor** | Neovim (Lua + lazy.nvim) |
 | **IDE** | Visual Studio Code |
 
+### Agent Skills
+
+[agents/](agents/README.md) 管理自写技能和第三方 Markdown 快照。一次安装会把同一份技能分别链接到 `.agents/skills/`（DeepSeek Harness 等）和 `.claude/skills/`（Claude Code）。在仓库根目录运行，前两种安装方式按需选一个：
+
+```bash
+./agents/link-skills.sh --global           # 全局安装
+./agents/link-skills.sh ~/workspace/my-app # 安装到指定项目根目录
+./agents/update-skills.sh                  # 更新全部第三方快照（需要 git、已登录的 gh 和 curl）
+./agents/update-skills.sh hf-cli           # 只更新指定技能
+```
+
+更新后用 `git diff -- agents/external-skills/` 审查变更。已有链接会直接使用新内容，无需重新安装。
+
 ### File & System Tools
 
 | Category | Tool |

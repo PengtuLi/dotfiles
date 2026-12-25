@@ -10,7 +10,7 @@ from queue import Empty
 import yaml
 from colorama import Fore, Style, init
 
-from archive_utils import sync_configs, sync_scripts, sync_vibe
+from archive_utils import sync_configs, sync_scripts, sync_agents
 from prompt_utils import confirm, select_option
 from proxy_utils import setup_simple_proxy, setup_socks_proxy_legacy
 from ssh_utils import exec_remote, get_ssh_cmd, get_ssh_hosts
@@ -265,11 +265,11 @@ def copy_secret_env(
 def link_skills_remote(
     ssh_cmd: str, proxy: bool, proxy_mode: str, proxy_port: int
 ) -> None:
-    """Link vibe skills globally on remote host."""
+    """Link agent skills globally on remote host."""
     print(f"{Fore.WHITE}Linking skills globally...{Style.RESET_ALL}")
     exec_remote(
         ssh_cmd,
-        "bash ~/workspace/vibe/link-skills.sh --global --skills",
+        "bash ~/workspace/agents/link-skills.sh --global",
         proxy=proxy,
         proxy_mode=proxy_mode,
         proxy_port=proxy_port,
@@ -439,10 +439,10 @@ def main():
         # Copy secret env
         copy_secret_env(ssh_cmd, use_proxy, proxy_mode, active_proxy_port)
 
-        # Upload vibe
-        print(f"{Fore.WHITE}Uploading vibe directory...{Style.RESET_ALL}")
-        if confirm("Upload vibe/ to server?"):
-            sync_vibe(host, ssh_cmd, use_proxy, proxy_mode, active_proxy_port)
+        # Upload agents
+        print(f"{Fore.WHITE}Uploading agents directory...{Style.RESET_ALL}")
+        if confirm("Upload agents/ to server?"):
+            sync_agents(host, ssh_cmd, use_proxy, proxy_mode, active_proxy_port)
             link_skills_remote(ssh_cmd, use_proxy, proxy_mode, active_proxy_port)
 
         print(f"{Fore.GREEN}Done!{Style.RESET_ALL}")

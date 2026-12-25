@@ -89,16 +89,16 @@ def collect_shell_config() -> list[tuple[Path, Path]]:
     return paths
 
 
-def collect_vibe_paths() -> list[tuple[Path, Path]]:
-    """Collect vibe directory contents."""
+def collect_agents_paths() -> list[tuple[Path, Path]]:
+    """Collect agents directory contents."""
     paths = []
-    vibe_dir = REPO_ROOT / "vibe"
-    if not vibe_dir.exists():
+    agents_dir = REPO_ROOT / "agents"
+    if not agents_dir.exists():
         return paths
-    for item in sorted(vibe_dir.iterdir()):
+    for item in sorted(agents_dir.iterdir()):
         if item.name == ".git":
             continue
-        paths.append((item, Path("workspace/vibe") / item.name))
+        paths.append((item, Path("workspace/agents") / item.name))
     return paths
 
 
@@ -151,7 +151,7 @@ def main():
     bin_relpaths = [rel for _, rel in local_paths if str(rel).startswith(".local/bin/")]
 
     local_paths.extend(collect_shell_config())
-    local_paths.extend(collect_vibe_paths())
+    local_paths.extend(collect_agents_paths())
 
     if not local_paths:
         print(f"{Fore.YELLOW}No files to sync{Style.RESET_ALL}")

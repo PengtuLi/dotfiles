@@ -52,6 +52,6 @@ just ssh-proxy <host>  # 推送 mihomo 代理到远程服务器（自动探测�
 
 ## 其他目录
 
-- `vibe/` — AI coding 相关：skills 集合（`vibe/skills/` 下的 skill 通过符号链接装到 `~/.claude/skills/`，见 `link-skills.sh`）。
+- `agents/` — 自写和第三方 skills 分别放在 `skills/` 和 `external-skills/`。`agents/link-skills.sh --global` 或传项目根目录，同时链接到 `.agents/skills/`（DSH）和 `.claude/skills/`（Claude Code）。`agents/update-skills.sh [技能名...]` 只更新第三方 Markdown 快照。
 - `static/` — 壁纸、头像等静态资源。
 - `code-snip/` — 代码片段。
